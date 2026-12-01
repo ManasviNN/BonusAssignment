@@ -1,47 +1,113 @@
+
 const path = require('path');
 
+// Load environment variables before connecting to MongoDB
 require('dotenv').config({
     path: path.resolve(__dirname, '../.env')
 });
 
-let DB = require('./db');
-let createError = require('http-errors');
-let express = require('express');
-//let path = require('path');
-let cookieParser = require('cookie-parser');
-let logger = require('morgan');
-let session = require('express-session');
-let passport = require('passport');
-let passportLocalMongoose = require('passport-local-mongoose');
-let localStrategy = passportLocalMongoose.Strategy;
-let flash = require('connect-flash');
-let cors = require('cors');
-let indexRouter = require('../routes/index');
-let usersRouter = require('../routes/users');
-let bagsRouter = require('../routes/coach');
-require('dotenv').config({ path: path.join(__dirname, '../.env') });
-
-let app = express();
-
+const express = require('express');
 const mongoose = require('mongoose');
-//let DB = require('./db');
-mongoose.connect(DB.URI);
-let mongoDB = mongoose.connection;
-mongoDB.on('error', console.error.bind(console, 'Connection Error'));
-mongoDB.once('open', ()=>(
-  console.log('Connected to MongoDB')
-))
+const createError = require('http-errors');
+const cookieParser = require('cookie-parser');
+const logger = require('morgan');
+const session = require('express-session');
+const passport = require('passport');
+const GoogleStrategy = require('passport-google-oauth20').Strategy;
+const GitHubStrategy = require('passport-github2').Strategy;
+const flash = require('connect-flash');
+
+const DB = require('./db');
+
+// Routes
+const indexRouter = require('../routes/index');
+const usersRouter = require('../routes/users');
+const bagsRouter = require('../routes/coach');
+
+// User model
+const userModel = require('../models/user');
+const User = userModel.User;
+
+const app = express();
+
+app.set('trust proxy', 1);
+
+// Connect to MongoDB
+mongoose.connect(DB.URI)
+    .then(() => {
+        console.log('Connected to MongoDB');
+    })
+    .catch((err) => {
+        console.error('MongoDB connection error:', err);
+    });
 
 app.use(session({
-  secret: "Someseret",
-  saveUninitialized:false,
-  resave:false
-}))
+    secret: process.env.SESSION_SECRET || 'temporary-development-secret',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax'
+    }
+}));
 
-let userModel = require('../models/user');
-let User = userModel.User;
 
-app.use(flash());
+passport.use(User.createStrategy());
+
+passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL: 'http://localhost:3000/auth/google/callback'
+},
+async (accessToken, refreshToken, profile, done) => {
+    try {
+        let user = await User.findOne({ googleId: profile.id });
+
+        if (user) {
+            return done(null, user);
+        }
+
+        user = await User.create({
+            username: 'google_' + profile.id,
+            displayName: profile.displayName,
+            googleId: profile.id
+        });
+
+        return done(null, user);
+    } catch (err) {
+        console.error('Google authentication error:', err);
+        return done(err, null);
+    }
+}));
+
+passport.use(new GitHubStrategy({
+    clientID: process.env.GITHUB_CLIENT_ID,
+    clientSecret: process.env.GITHUB_CLIENT_SECRET,
+    callbackURL: 'http://localhost:3000/auth/github/callback'
+},
+async (accessToken, refreshToken, profile, done) => {
+    try {
+        let user = await User.findOne({ githubId: profile.id });
+
+        if (user) {
+            return done(null, user);
+        }
+
+        user = await User.create({
+            username: 'github_' + profile.id,
+            displayName: profile.displayName || profile.username,
+            githubId: profile.id
+        });
+
+        return done(null, user);
+    } catch (err) {
+        console.error('GitHub authentication error:', err);
+        return done(err, null);
+    }
+}));
+
+
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
@@ -49,41 +115,44 @@ passport.deserializeUser(User.deserializeUser());
 app.use(passport.initialize());
 app.use(passport.session());
 
-// view engine setup
+app.use(flash());
+
+app.use((req, res, next) => {
+    res.locals.currentUser = req.user || null;
+    res.locals.isAuthenticated = req.isAuthenticated();
+    res.locals.successMessages = req.flash('success');
+    res.locals.errorMessages = req.flash('error');
+    next();
+});
+
+// View engine setup
 app.set('views', path.join(__dirname, '../views'));
 app.set('view engine', 'ejs');
-
-
-
 
 app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
+
 app.use(express.static(path.join(__dirname, '../public')));
 app.use(express.static(path.join(__dirname, '../node_modules')));
-
 
 app.use('/', indexRouter);
 app.use('/users', usersRouter);
 app.use('/bags', bagsRouter);
 
-
-// catch 404 and forward to error handler
-app.use(function(req, res, next) {
-  next(createError(404));
+app.use((req, res, next) => {
+    next(createError(404));
 });
 
-// error handler
-app.use(function(err, req, res, next) {
-  // set locals, only providing error in development
-  res.locals.message = err.message;
-  res.locals.error = req.app.get('env') === 'development' ? err : {};
+app.use((err, req, res, next) => {
+    console.error('EXPRESS ERROR:', err);
 
-  // render the error page
-  res.status(err.status || 500);
-  res.render('error');
+    res.locals.message = err.message;
+    res.locals.error = req.app.get('env') === 'development' ? err : {};
+
+    res.status(err.status || 500);
+    res.render('error', { title: 'Error' });
 });
 
 module.exports = app;
-

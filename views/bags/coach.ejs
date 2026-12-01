@@ -6,11 +6,11 @@
 <main class = "container">
   <div class = "row">
     <div class = "offset-md-1 col-md-10">
-    <!--Hover table to display database-->
+    <!--Hover table-->
       <table class="table table-hover">
   <thead>
     <tr>
-      <!--Column Headers that correspond with the schema fields-->
+      <!--Column Headers-->
       <th scope="col">Model</th>
       <th scope="col">Style Number</th>
       <th scope="col">Colour</th>
@@ -29,29 +29,32 @@
           <td>$<%= Baglist[count].price %></td>
           <td><%= Baglist[count].rating %></td>
           
-          <!--This is the Edit button that is linked to the bag's database ID-->
+<% if (isAuthenticated) { %>
+
+          <!--Edit button that is linked to the bag's database ID-->
           <td class="text-center col-1">
             <a href="/bags/edit/<%= Baglist[count]._id %>"
               class="btn btn-primary btn-sm">
               Edit</a>
 
-          <!--This is the delete button which is linked to the ID and also triggers a confirmation prompt-->
+          <!--delete button which is linked to the ID and also triggers a confirmation prompt-->
           </td>
           <td class="text-center col-1">
             <a href="/bags/delete/<%= Baglist[count]._id %>"
               class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you would like to delete this bag?');">
               Delete</a>
           </td>
-      
+  <% } %>    
       </tr>
 
     <%}%>
   </tbody>
 </table>
-<!--Opens the Add Bag Page-->
+<% if (isAuthenticated) { %>
 <a href="/bags/add" class="btn btn-primary">
                     <i class="fas fa-plus-circle"></i> Add a new Bag
-                </a>
+                </a><% } %>
+
     </div>
   </div>
 </main>

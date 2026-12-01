@@ -1,46 +1,83 @@
-<%- include ../partials/header.ejs %> 
-<%- include ../partials/main_nav.ejs %>
+
+<%- include('../partials/header.ejs') %>
+<%- include('../partials/main_nav.ejs') %>
+
 <main class="container">
-    <!--Message Area-->
-    <% if(message.length > 0) {%>
-        <div class="alter alter-danger">
-            <%= message %>
-        </div>
-    <% } %>
     <div class="row">
         <div class="offset-md-4 col-md-4">
+
             <h1>Please Login</h1>
-            <form action="/auth/google" method="GET">
-                <button type="submit"> Login with Google </button>
-        </form>
-            <form method="post" autocomplete="off">
-                <fieldset class="form-group">
-                    <!--username,password,displayName,email-->
-                    <label for="username"></label>
-                    <input type="text" class="form-control"
-                    name="username" 
-                    placeholder="Enter the username"
-                    id="username" required autofocus>
-                </fieldset>
-                <fieldset class="form-group">
-                    <!--username,password,displayName,email-->
-                    <label for="password"></label>
-                    <input type="password" class="form-control"
-                    name="password" 
-                    placeholder="Enter the password"
-                    id="password" required>
-                    or
-                    <a href="/register">Register Here</a>
-                </fieldset>
-                <fieldset class="form-group text-right">
-                    <input type="submit" class="btn btn-success"
-                    value="Login">
-                    <a href="/">
-                    <input type="button" class="btn btn-warning"
-                    value="Cancel"></a>
-                </fieldset>
+
+            <!-- Flash messages -->
+            <% if (message && message.length > 0) { %>
+                <div class="alert alert-danger">
+                    <%= message[0] %>
+                </div>
+            <% } %>
+
+            <!-- Google Login -->
+            <form action="/auth/google" method="GET" class="mb-2">
+                <button type="submit" class="btn btn-danger w-100">
+                    Login with Google
+                </button>
             </form>
+
+            <!-- GitHub Login -->
+            <form action="/auth/github" method="GET" class="mb-3">
+                <button type="submit" class="btn btn-dark w-100">
+                    Login with GitHub
+                </button>
+            </form>
+
+            <hr>
+
+            <h5>Or login with your account</h5>
+
+            <!-- Local Login -->
+            <form action="/login" method="POST" autocomplete="off">
+
+                <fieldset class="form-group mb-3">
+                    <label for="username">Username</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        name="username"
+                        placeholder="Enter your username"
+                        id="username"
+                        required
+                    >
+                </fieldset>
+
+                <fieldset class="form-group mb-3">
+                    <label for="password">Password</label>
+                    <input
+                        type="password"
+                        class="form-control"
+                        name="password"
+                        placeholder="Enter your password"
+                        id="password"
+                        required
+                    >
+                </fieldset>
+
+                <fieldset class="form-group mb-3">
+                    <button type="submit" class="btn btn-success">
+                        Login
+                    </button>
+
+                    <a href="/users/register" class="btn btn-primary">
+                        Register Here
+                    </a>
+
+                    <a href="/" class="btn btn-warning">
+                        Cancel
+                    </a>
+                </fieldset>
+
+            </form>
+
         </div>
     </div>
 </main>
-<%- include ../partials/footer.ejs %>
+
+<%- include('../partials/footer.ejs') %>
