@@ -2,6 +2,24 @@
 let express = require('express');
 let router = express.Router();
 let mongoose = require('mongoose');
+const passport = require('passport');
+let DB = require('../config/db');
+let Bagg = require('../models/coach');
+let userModel = require('../models/user');
+let User = userModel.User;
+router.get('/login', async(req, res, next) => {
+if(!req.user){
+    res.render('Auth/login',{
+        title:'Login',
+        message:req.flash('loginMessage'),
+        displayName: req.user ? req.user.displayName:''
+
+    })
+}
+else{
+    return res.redirect('/coach');
+}
+})
 
 //Connecting the router with the model
 let Bag = require('../models/coach');

@@ -1,19 +1,30 @@
+const path = require('path');
+
+require('dotenv').config({
+    path: path.resolve(__dirname, '../.env')
+});
+
+let DB = require('./db');
 let createError = require('http-errors');
 let express = require('express');
-let path = require('path');
+//let path = require('path');
 let cookieParser = require('cookie-parser');
 let logger = require('morgan');
-
+let session = require('express-session');
+let passport = require('passport');
+let passportLocalMongoose = require('passport-local-mongoose');
+let localStrategy = passportLocalMongoose.Strategy;
+let flash = require('connect-flash');
+let cors = require('cors');
 let indexRouter = require('../routes/index');
 let usersRouter = require('../routes/users');
 let bagsRouter = require('../routes/coach');
-require('dotenv').config();
-
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 let app = express();
 
 const mongoose = require('mongoose');
-let DB = require('./db');
+//let DB = require('./db');
 mongoose.connect(DB.URI);
 let mongoDB = mongoose.connection;
 mongoDB.on('error', console.error.bind(console, 'Connection Error'));
@@ -21,9 +32,29 @@ mongoDB.once('open', ()=>(
   console.log('Connected to MongoDB')
 ))
 
+app.use(session({
+  secret: "Someseret",
+  saveUninitialized:false,
+  resave:false
+}))
+
+let userModel = require('../models/user');
+let User = userModel.User;
+
+app.use(flash());
+passport.serializeUser(User.serializeUser());
+passport.deserializeUser(User.deserializeUser());
+
+
+app.use(passport.initialize());
+app.use(passport.session());
+
 // view engine setup
 app.set('views', path.join(__dirname, '../views'));
 app.set('view engine', 'ejs');
+
+
+
 
 app.use(logger('dev'));
 app.use(express.json());
